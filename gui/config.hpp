@@ -25,6 +25,9 @@ struct Esp {
   
   bool snap_lines = false;
   int snap_lines_color[3] = {0, 255, 50};
+
+  // NEW: show distance text near ESP box/name
+  bool distance = false;
 };
 
 struct Visuals {
@@ -46,6 +49,10 @@ struct Aim {
   float fov = 90;
   bool show_fov = false;
 
+  // NEW: FOV circle appearance
+  int fov_color[3] = {255, 255, 255};
+  int fov_thickness = 1;
+
   bool snap_lines = true;
   int snap_lines_color[3] = {255, 255, 0};
   
@@ -54,6 +61,12 @@ struct Aim {
   bool recoil = true;
 
   bool auto_shoot = false;
+
+  // NEW: aim smoothing (0 = off, higher = slower)
+  float smoothing = 0.0f;
+
+  // NEW: target bone index (default head = 6)
+  int target_bone = 6;
 };
 
 struct Config {

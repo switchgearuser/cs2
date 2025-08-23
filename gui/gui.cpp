@@ -8,6 +8,7 @@
 #include <QWidget>
 #include <QTabWidget>
 #include <QSlider>
+#include <QSpinBox>
 #include <QLabel>
 #include <QDebug>
 #include <QPushButton>
@@ -132,6 +133,14 @@ void gui(int argc, char* argv[]) {
   QObject::connect(esp_weapon_name, &QPushButton::clicked, []() {
     config.esp.weapon_name = !config.esp.weapon_name;
   });  
+
+  // NEW: Distance toggle
+  QCheckBox* esp_distance = new QCheckBox("Distance", esp_tab);
+  esp_distance->setCheckState(Qt::CheckState::Unchecked);
+  esp_layout->addWidget(esp_distance);
+  QObject::connect(esp_distance, &QPushButton::clicked, []() {
+    config.esp.distance = !config.esp.distance;
+  });
   
   /* Skeleton begin */
   QHBoxLayout* skeleton_layout = new QHBoxLayout();
@@ -385,6 +394,52 @@ void gui(int argc, char* argv[]) {
     config.aim.show_fov = !config.aim.show_fov;
   });
 
+  // NEW: FOV color picker
+  QWidget aim_fov_color_window;
+  aim_fov_color_window.setWindowTitle("Select FOV Color");
+  aim_fov_color_window.setGeometry(100, 100, 520, 450);
+  aim_fov_color_window.setFixedSize(520, 450);
+
+  QVBoxLayout* aim_fov_color_dialog_layout = new QVBoxLayout(&aim_fov_color_window);
+
+  QColorDialog* aim_fov_color_dialog = new QColorDialog(QColor(255, 255, 255), aim_tab);
+  QPushButton* aim_fov_color_button = new QPushButton();
+  aim_fov_color_button->setAutoFillBackground(true);
+  aim_fov_color_button->setPalette(QColor(255, 255, 255));
+  aim_fov_color_button->update();
+  aim_fov_color_dialog_layout->addWidget(aim_fov_color_dialog);
+  aim_fov_color_dialog->setWindowFlags(Qt::Widget);
+  aim_fov_color_dialog->setOptions(QColorDialog::DontUseNativeDialog | QColorDialog::NoButtons);
+  aim_layout->addWidget(aim_fov_color_button);
+  QObject::connect(aim_fov_color_button, &QPushButton::clicked, [&]() {
+    aim_fov_color_window.show();
+  });
+
+  QObject::connect(aim_fov_color_dialog, &QColorDialog::currentColorChanged, [&](const QColor &color) {
+    color.getRgb(&config.aim.fov_color[0], &config.aim.fov_color[1], &config.aim.fov_color[2]);
+    aim_fov_color_button->setPalette(color);
+    aim_fov_color_button->update();
+  });
+
+  // NEW: FOV thickness slider
+  QHBoxLayout* aim_fov_thickness_layout = new QHBoxLayout();
+  QSlider* aim_fov_thickness_slider = new QSlider(Qt::Horizontal, aim_tab);
+  aim_fov_thickness_slider->setRange(1, 8);
+  aim_fov_thickness_slider->setValue(1);
+  aim_fov_thickness_slider->setTickPosition(QSlider::NoTicks);
+  aim_fov_thickness_layout->addWidget(aim_fov_thickness_slider);
+
+  QLabel* aim_fov_thickness_label = new QLabel(aim_tab);
+  aim_fov_thickness_label->setText("FOV thickness " + QString::number(aim_fov_thickness_slider->value()));
+  aim_fov_thickness_layout->addWidget(aim_fov_thickness_label);
+
+  QObject::connect(aim_fov_thickness_slider, &QSlider::valueChanged, [&](int value) {
+    aim_fov_thickness_label->setText("FOV thickness " + QString::number(aim_fov_thickness_slider->value()));
+    config.aim.fov_thickness = value;
+  });
+
+  aim_layout->addLayout(aim_fov_thickness_layout);
+
   /* Aimbot snap lines begin */
   QHBoxLayout* aim_snap_lines_layout = new QHBoxLayout();
   QCheckBox* aim_snap_lines = new QCheckBox("Aimbot snap lines", aim_tab);
@@ -422,6 +477,38 @@ void gui(int argc, char* argv[]) {
  
   aim_layout->addLayout(aim_snap_lines_layout);  
   /* Aimbot snap lines end */
+
+  // NEW: Smoothing slider
+  QHBoxLayout* aim_smoothing_layout = new QHBoxLayout();
+  QSlider* aim_smoothing_slider = new QSlider(Qt::Horizontal, aim_tab);
+  aim_smoothing_slider->setRange(0, 20);
+  aim_smoothing_slider->setValue(0);
+  aim_smoothing_slider->setTickPosition(QSlider::NoTicks);
+  aim_smoothing_layout->addWidget(aim_smoothing_slider);
+
+  QLabel* aim_smoothing_label = new QLabel(aim_tab);
+  aim_smoothing_label->setText("Smoothing " + QString::number(aim_smoothing_slider->value()));
+  aim_smoothing_layout->addWidget(aim_smoothing_label);
+
+  QObject::connect(aim_smoothing_slider, &QSlider::valueChanged, [&](int value) {
+    aim_smoothing_label->setText("Smoothing " + QString::number(aim_smoothing_slider->value()));
+    config.aim.smoothing = value;
+  });
+
+  aim_layout->addLayout(aim_smoothing_layout);
+
+  // NEW: Target bone index
+  QHBoxLayout* aim_bone_layout = new QHBoxLayout();
+  QLabel* aim_bone_label = new QLabel("Target bone", aim_tab);
+  aim_bone_layout->addWidget(aim_bone_label);
+  QSpinBox* aim_target_bone = new QSpinBox(aim_tab);
+  aim_target_bone->setRange(0, 79);
+  aim_target_bone->setValue(6);
+  aim_bone_layout->addWidget(aim_target_bone);
+  QObject::connect(aim_target_bone, QOverload<int>::of(&QSpinBox::valueChanged), [](int value) {
+    config.aim.target_bone = value;
+  });
+  aim_layout->addLayout(aim_bone_layout);
   
   QKeySequenceEdit* key = new QKeySequenceEdit;
   key->setKeySequence(QKeySequence("c"));
